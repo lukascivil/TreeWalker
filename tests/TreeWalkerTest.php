@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TreeWalker::class)]
@@ -313,6 +314,209 @@ class TreeWalkerTest extends TestCase
                     1     => array('oldvalue' => '255', 'newvalue' => ''),
                     'a/3' => array('oldvalue' => 'y', 'newvalue' => 'x'),
                 ),
+            ),
+            $result
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // structMerge edge cases
+    // -------------------------------------------------------------------------
+
+    /**
+     * @return array<string, array{0: array, 1: array, 2: array}>
+     */
+    public static function structMergeFlatProvider(): array
+    {
+        return array(
+            'key "0" from struct1 wins' => array(
+                array('0' => 'p1'),
+                array('0' => 'p2', 'k' => 1),
+                array(0 => 'p1', 'k' => 1),
+            ),
+            'negative integer-like key' => array(
+                array('-1' => 'p1'),
+                array('-1' => 'p2'),
+                array(-1 => 'p1'),
+            ),
+            'integer-like keys only in struct2 are kept' => array(
+                array('a' => 1),
+                array('5' => 'x', '9' => 'y'),
+                array(5 => 'x', 9 => 'y', 'a' => 1),
+            ),
+            'empty struct1' => array(
+                array(),
+                array('5' => 'x'),
+                array(5 => 'x'),
+            ),
+            'empty struct2' => array(
+                array('5' => 'x'),
+                array(),
+                array(5 => 'x'),
+            ),
+            'falsy values from struct1 still win' => array(
+                array('1' => null, '2' => false, '3' => 0, '4' => ''),
+                array('1' => 'a', '2' => 'b', '3' => 'c', '4' => 'd'),
+                array(1 => null, 2 => false, 3 => 0, 4 => ''),
+            ),
+            'lists are merged index by index' => array(
+                array('x' => array('a', 'b')),
+                array('x' => array('c', 'd', 'e')),
+                array('x/0' => 'a', 'x/1' => 'b', 'x/2' => 'e'),
+            ),
+            'deep path, struct1 wins only on the shared leaf' => array(
+                array('a' => array('b' => array('c' => 1))),
+                array('a' => array('b' => array('c' => 2, 'd' => 3))),
+                array('a/b/c' => 1, 'a/b/d' => 3),
+            ),
+        );
+    }
+
+    #[DataProvider('structMergeFlatProvider')]
+    public function testStructMergeFlatEdgeCases(array $struct1, array $struct2, array $expected): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame($expected, $treeWalker->structMerge($struct1, $struct2, false));
+    }
+
+    public function testStructMergeNestedIntegerLikeKeysSlashToObject(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(
+            array('a' => array('1' => 'p1')),
+            array('a' => array('1' => 'p2', '2' => 'q')),
+            true
+        );
+
+        $this->assertSame(array('a' => array(1 => 'p1', 2 => 'q')), $result);
+    }
+
+    public function testStructMergeListsSlashToObject(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(
+            array('x' => array('a', 'b')),
+            array('x' => array('c', 'd', 'e')),
+            true
+        );
+
+        $this->assertSame(array('x' => array('a', 'b', 'e')), $result);
+    }
+
+    public function testStructMergeScalarInStruct1OverridesNestedInStruct2(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(array('a' => 1), array('a' => array('b' => 2)), true);
+
+        $this->assertSame(array('a' => 1), $result);
+    }
+
+    public function testStructMergeObjectInputWithIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(
+            (object)array('1' => 'p1', 'n' => (object)array('2' => 'a')),
+            (object)array('1' => 'p2', 'n' => (object)array('2' => 'b', '3' => 'c')),
+            true
+        );
+
+        $this->assertSame(array(1 => 'p1', 'n' => array(2 => 'a', 3 => 'c')), $result);
+    }
+
+    public function testStructMergeJsonWithNonSequentialIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "object"));
+
+        $result = $treeWalker->structMerge('{"10":"a","2":"b"}', '{"2":"c","3":"d"}', false);
+
+        $this->assertEquals((object)array('2' => 'b', '3' => 'd', '10' => 'a'), $result);
+    }
+
+    public function testStructMergeDebugWithIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => true, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(array('1' => 'p1'), array('1' => 'p2'), false);
+
+        $this->assertSame('p1', $result[1]);
+        $this->assertArrayHasKey('time', $result);
+        $this->assertCount(2, $result);
+    }
+
+    public function testStructMergeReturnsProblemOnInvalidInput(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame(
+            'the parameter is not a valid structure',
+            $treeWalker->structMerge('not json', array('a' => 1), false)
+        );
+        $this->assertSame(
+            'the parameter is not a valid structure',
+            $treeWalker->structMerge(array('a' => 1), 'not json', false)
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // getdiff edge cases
+    // -------------------------------------------------------------------------
+
+    public function testGetdiffNestedIntegerLikeKeysSlashToObject(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->getdiff(
+            array('a' => array('1' => 'x', '2' => 'n')),
+            array('a' => array('1' => 'y', '3' => 'r')),
+            true
+        );
+
+        $this->assertSame(
+            array(
+                'new'     => array('a' => array(2 => 'n')),
+                'removed' => array('a' => array(3 => 'r')),
+                'edited'  => array('a' => array(1 => array('oldvalue' => 'y', 'newvalue' => 'x'))),
+            ),
+            $result
+        );
+    }
+
+    public function testGetdiffIdenticalStructsWithIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $struct = array('1' => 'x', '0' => array('2' => 'y'));
+
+        $result = $treeWalker->getdiff($struct, $struct, false);
+
+        $this->assertSame(array('new' => array(), 'removed' => array(), 'edited' => array()), $result);
+    }
+
+    public function testGetdiffDetectsTypeChangeStrictly(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->getdiff(array('1' => 1), array('1' => '1'), false);
+
+        $this->assertSame(array(1 => array('oldvalue' => '1', 'newvalue' => 1)), $result['edited']);
+    }
+
+    public function testGetdiffListsCompareIndexByIndex(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->getdiff(array('x' => array('a', 'b')), array('x' => array('a', 'c', 'd')), false);
+
+        $this->assertSame(
+            array(
+                'new'     => array(),
+                'removed' => array('x/2' => 'd'),
+                'edited'  => array('x/1' => array('oldvalue' => 'c', 'newvalue' => 'b')),
             ),
             $result
         );
