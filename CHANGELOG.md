@@ -1,3 +1,7 @@
+## <small>1.0.2 (2026-12-07)</small>
+
+* docs(demo): add in-browser live demo running PHP via WebAssembly (#30) ([b0eb3f4](https://github.com/lukascivil/TreeWalker/commit/b0eb3f4)), closes [#30](https://github.com/lukascivil/TreeWalker/issues/30)
+
 ## <small>1.0.1 (2026-12-07)</small>
 
 * chore(deps): update dev dependencies and fix security advisories (#29) ([cefb00b](https://github.com/lukascivil/TreeWalker/commit/cefb00b)), closes [#29](https://github.com/lukascivil/TreeWalker/issues/29)
