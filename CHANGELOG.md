@@ -1,3 +1,7 @@
+## <small>1.0.1 (2026-12-07)</small>
+
+* chore(deps): update dev dependencies and fix security advisories (#29) ([cefb00b](https://github.com/lukascivil/TreeWalker/commit/cefb00b)), closes [#29](https://github.com/lukascivil/TreeWalker/issues/29)
+
 ## 1.0.0 (2026-04-25)
 
 * refactor: modernize CI, add semantic-release, and upgrade to PHP 8.1+ (#27) ([bb75cc3](https://github.com/lukascivil/TreeWalker/commit/bb75cc3)), closes [#27](https://github.com/lukascivil/TreeWalker/issues/27)
