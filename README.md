@@ -2,7 +2,7 @@
 
 A simple and lightweight PHP library for manipulating nested structures — arrays, objects and JSON strings interchangeably.
 
-[![Build Status](https://github.com/lukascivil/TreeWalker/workflows/PHP%20Composer/badge.svg)]()
+[![CI](https://github.com/lukascivil/TreeWalker/actions/workflows/php.yml/badge.svg)](https://github.com/lukascivil/TreeWalker/actions/workflows/php.yml)
 [![Total Downloads](https://poser.pugx.org/lukascivil/treewalker/downloads)](https://packagist.org/packages/lukascivil/treewalker)
 [![codecov](https://codecov.io/gh/lukascivil/TreeWalker/branch/master/graph/badge.svg)](https://codecov.io/gh/lukascivil/TreeWalker)
 [![License](https://poser.pugx.org/lukascivil/treewalker/license.svg)](https://packagist.org/packages/lukascivil/treewalker)
@@ -18,7 +18,9 @@ A simple and lightweight PHP library for manipulating nested structures — arra
 | `getDynamicallyValue()` | Reads a value by dynamic key path |
 | `setDynamicallyValue()` | Sets a value by dynamic key path |
 
-### [Live example](http://treewalker.lukascivil.com.br/)
+### [Live demo](https://lukascivil.github.io/TreeWalker/)
+
+Try every method in the browser — the demo runs the real `src/TreeWalker.php` on PHP 8.1–8.5 compiled to WebAssembly, so nothing is sent to a server. Source in [`demo/`](demo/).
 
 All methods accept and return any of the three supported structure types:
 

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Try the TreeWalker PHP library live in your browser — PHP runs locally via WebAssembly." />
+    <title>TreeWalker — live demo</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>TreeWalker <span>live demo</span></h1>
+      <p>
+        Real PHP running in your browser via WebAssembly — nothing is sent to a server.
+        <a href="https://github.com/lukascivil/TreeWalker">GitHub</a> ·
+        <a href="https://packagist.org/packages/lukascivil/treewalker">Packagist</a>
+      </p>
+    </header>
+
+    <main>
+      <section class="controls">
+        <label>
+          Method
+          <select id="method">
+            <option value="getdiff">getdiff()</option>
+            <option value="structMerge">structMerge()</option>
+            <option value="walker">walker()</option>
+            <option value="createDynamicallyObjects">createDynamicallyObjects()</option>
+            <option value="getDynamicallyValue">getDynamicallyValue()</option>
+            <option value="setDynamicallyValue">setDynamicallyValue()</option>
+          </select>
+        </label>
+        <label>
+          returntype
+          <select id="returntype">
+            <option value="jsonstring">jsonstring</option>
+            <option value="array">array</option>
+            <option value="object">object</option>
+          </select>
+        </label>
+        <label>
+          PHP
+          <select id="php-version">
+            <option>8.5</option>
+            <option>8.4</option>
+            <option>8.3</option>
+            <option>8.2</option>
+            <option>8.1</option>
+          </select>
+        </label>
+        <label class="check" data-for="getdiff structMerge">
+          <input type="checkbox" id="slashtoobject" checked />
+          slashtoobject
+        </label>
+        <label class="check">
+          <input type="checkbox" id="debug" />
+          debug
+        </label>
+        <button id="reset" type="button" class="secondary">Reset example</button>
+        <button id="run" type="button" disabled>Loading PHP…</button>
+      </section>
+
+      <p id="signature" class="signature"></p>
+
+      <section class="inputs">
+        <label class="field">
+          <span id="struct1-label">struct1</span>
+          <textarea id="struct1" spellcheck="false"></textarea>
+        </label>
+        <label class="field" data-for="getdiff structMerge">
+          <span>struct2</span>
+          <textarea id="struct2" spellcheck="false"></textarea>
+        </label>
+        <label class="field" data-for="walker">
+          <span>callback body — <code>function (&amp;$struct, $key, &amp;$value) { … }</code></span>
+          <textarea id="callback" spellcheck="false"></textarea>
+        </label>
+        <div class="field small" data-for="createDynamicallyObjects getDynamicallyValue setDynamicallyValue">
+          <label>
+            <span>keypath (JSON array)</span>
+            <input id="path" spellcheck="false" />
+          </label>
+          <label data-for="setDynamicallyValue">
+            <span>value (JSON, or plain text for a string)</span>
+            <input id="value" spellcheck="false" />
+          </label>
+        </div>
+      </section>
+
+      <section class="output">
+        <div class="output-head">
+          <span>Result</span>
+          <span id="meta"></span>
+        </div>
+        <pre id="output">Loading the PHP runtime (first load downloads a few MB)…</pre>
+      </section>
+    </main>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

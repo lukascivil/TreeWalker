@@ -4,3 +4,7 @@
 coverage.xml
 .claude/settings.local.json
 .php-cs-fixer.cache
+
+# Demo (demo/)
+/demo/node_modules
+/demo/dist
