@@ -1,0 +1,18 @@
+{
+  "name": "treewalker-demo",
+  "private": true,
+  "type": "module",
+  "description": "Interactive TreeWalker demo running PHP in the browser via WebAssembly",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@php-wasm/universal": "3.1.67",
+    "@php-wasm/web": "3.1.67"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

@@ -36,3 +36,18 @@ The diff/merge implementation uses a **path-flattening** strategy rather than re
 - `pathSlashToStruct()` calls `createDynamicallyObjects()` + `setDynamicallyValue()` internally; those helpers depend on `returntype` being `"array"`, so it temporarily flips the config via `switchType()` and flips it back at the end. Anything that calls these helpers from a non-array return-type context must do the same dance.
 
 `walker()` is the only method that does true recursive in-place mutation (callback receives `&$struct, $key, &$value`); it does not go through the path-flattening pipeline.
+
+## Browser demo (`demo/`)
+
+Interactive demo published to GitHub Pages by `.github/workflows/demo.yml` (runs on changes to `src/**` or `demo/**`; PRs only build). It runs PHP compiled to WebAssembly via `@php-wasm/web`, so there is no server:
+
+- `main.js` imports `../src/TreeWalker.php?raw` and writes it into php-wasm's virtual FS, so the demo always runs the current library source — no copy to keep in sync.
+- `runner.php` is the PHP entry point: it reads `/app/input.json` (written by `main.js`), calls the selected method, and replies with a JSON envelope (`ok`, `output`, `phpType`, `php`). The `walker()` callback body is user-typed PHP, written to `/app/callback.php`.
+- `vite.config.js` prunes unused php-wasm binaries (PHP < 8.1, `intl`, `icu.dat`) from the build. If you add a PHP version to the selector in `index.html`, make sure the prune regex doesn't drop its `.wasm`.
+
+```sh
+cd demo && npm install && npm run dev      # local dev server
+cd demo && npm run build                   # production build into demo/dist
+```
+
+`/demo` is `export-ignore`d, so it never ships in the Composer package.
