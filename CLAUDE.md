@@ -5,16 +5,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```sh
-composer install                      # install dev deps (phpunit 5, phpcs)
+composer install                      # install dev deps (phpunit 10, php-cs-fixer, phpcs 4)
 composer test                         # run phpunit with coverage-text
-composer check-format                 # phpcs PSR2 lint over src/
-composer format                       # phpcbf PSR2 autofix over src/ and tests/
+composer check-format                 # php-cs-fixer check + phpcs PSR2 lint over src/ and tests/
+composer format                       # php-cs-fixer fix + phpcbf PSR2 autofix over src/ and tests/
 
 vendor/bin/phpunit tests/TreeWalkerTest.php          # run a single test file
 vendor/bin/phpunit --filter testSimpleStructs        # run a single test method
 ```
 
-CI (`.github/workflows/php.yml`) runs `composer test` on push and uploads `coverage.xml` to Codecov. PHP >= 5.5 is the supported floor.
+CI (`.github/workflows/php.yml`) runs `check-format` and `composer test` on PHP 8.1 and 8.5 on push, and uploads `coverage.xml` to Codecov. PHP >= 8.1 is the supported floor; `config.platform.php = 8.1` in `composer.json` pins dependency resolution to it, so never run `composer update --ignore-platform-reqs` (it pulls packages that break the 8.1 job). This floor is also why PHPUnit is held at 10.x.
 
 ## Architecture
 
