@@ -767,4 +767,77 @@ class TreeWalkerTest extends TestCase
         $this->assertInstanceOf(stdClass::class, $result->removed);
         $this->assertInstanceOf(stdClass::class, $result->edited);
     }
+
+    // -------------------------------------------------------------------------
+    // Regressions found by differential fuzzing of the 2.0 semantics
+    // -------------------------------------------------------------------------
+
+    public function testStructMergeNestedKeepsListOrderWhenStruct1WinsAnElement(): void
+    {
+        $json = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+        $array = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame('[{"a":1},6]', $json->structMerge('[{"a":1}]', '[5,6]', true));
+        $this->assertSame('[["0"],[]]', $json->structMerge('[["0"]]', '[[],[]]', true));
+        $this->assertSame('{"x":[[],3]}', $json->structMerge('{"x":[[]]}', '{"x":[{"1":null},3]}', true));
+        // struct1's kind wins: a list in struct1 stays a list even if struct2 has an object there.
+        $this->assertSame('[[],"1"]', $json->structMerge('[[]]', '{"1":"1"}', true));
+        $this->assertSame(
+            array(array('a' => 1), 6),
+            $array->structMerge(array(array('a' => 1)), array(5, 6), true)
+        );
+    }
+
+    public function testStructMergeFlatOutputUnaffectedByListOrder(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame('{"1":6,"0\/a":1}', $treeWalker->structMerge('[{"a":1}]', '[5,6]', false));
+    }
+
+    public function testGetdiffEditedKeepsEmptyObjectKindPerSide(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame(
+            '{"new":{},"removed":{},"edited":{"0":{"oldvalue":{},"newvalue":0}}}',
+            $treeWalker->getdiff('[0]', '[{}]', false)
+        );
+        $this->assertSame(
+            '{"new":{"1":3},"removed":{},"edited":{"0":{"oldvalue":1,"newvalue":{}}}}',
+            $treeWalker->getdiff('[{},3]', '[1]', false)
+        );
+    }
+
+    public function testGetdiffNewAndRemovedUseTheirOwnSideKinds(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame(
+            '{"new":{"x\/y":1},"removed":{"x":[]},"edited":{}}',
+            $treeWalker->getdiff('{"x":{"y":1}}', '{"x":[]}', false)
+        );
+        $this->assertSame(
+            '{"new":{"x":[]},"removed":{"x\/y":1},"edited":{}}',
+            $treeWalker->getdiff('{"x":[]}', '{"x":{"y":1}}', false)
+        );
+    }
+
+    public function testGetdiffNestedSectionsAreObjectTreesWithLeafKindsKept(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame(
+            '{"new":{},"removed":{},"edited":{"m":{"0":{"oldvalue":{},"newvalue":0}}}}',
+            $treeWalker->getdiff('{"m":[0]}', '{"m":[{}]}', true)
+        );
+        $this->assertSame(
+            '{"new":{"x":{"1":"w"}},"removed":{},"edited":{"x":{"0":{"oldvalue":"q","newvalue":"z"}}}}',
+            $treeWalker->getdiff('{"x":["z","w"]}', '{"x":["q"]}', true)
+        );
+        $this->assertSame(
+            '{"new":{"a":{"e":[]}},"removed":{"a":{"o":{}}},"edited":{}}',
+            $treeWalker->getdiff('{"a":{"e":[]}}', '{"a":{"o":{}}}', true)
+        );
+    }
 }

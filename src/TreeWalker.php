@@ -192,7 +192,8 @@ class TreeWalker
      */
     public function getdiff($struct1, $struct2, $slashtoobject = false)
     {
-        $objectPaths = $this->collectObjectPaths($struct1) + $this->collectObjectPaths($struct2);
+        $objectPaths1 = $this->collectObjectPaths($struct1);
+        $objectPaths2 = $this->collectObjectPaths($struct2);
 
         if (!$this->studyType($struct1, $problem) || !$this->studyType($struct2, $problem)) {
             return $problem;
@@ -205,13 +206,17 @@ class TreeWalker
 
         $this->structPathArray($struct1, $structPath1Array, "");
         $this->structPathArray($struct2, $structPath2Array, "");
-        $deltaDiffArray = $this->structPathArrayDiff($structPath1Array, $structPath2Array, $slashtoobject);
 
-        if ($this->config["returntype"] !== "array") {
-            // new / removed / edited are keyed by path, so they are always objects.
-            foreach ($deltaDiffArray as $section => $value) {
-                $deltaDiffArray[$section] = $this->restoreObjects($value, $objectPaths, "", true);
-            }
+        if ($this->config["returntype"] === "array") {
+            $deltaDiffArray = $this->structPathArrayDiff($structPath1Array, $structPath2Array, $slashtoobject);
+        } else {
+            $deltaDiffArray = $this->structPathArrayDiff($structPath1Array, $structPath2Array, false);
+            $deltaDiffArray = $this->diffSectionsToObjects(
+                $deltaDiffArray,
+                $objectPaths1,
+                $objectPaths2,
+                $slashtoobject
+            );
         }
 
         if ($this->config["debug"]) {
@@ -286,6 +291,8 @@ class TreeWalker
 
         if ($slashtoobject) {
             $mergedArray = $this->pathSlashToStruct($mergedArray);
+            // Dropping a shadowed list element moves it after its siblings; put lists back in index order.
+            $mergedArray = $this->restoreListOrder($mergedArray, $objectPaths1 + $objectPaths2, "");
         }
 
         if ($this->config["returntype"] !== "array") {
@@ -402,6 +409,113 @@ class TreeWalker
         }
 
         return $forceObject || !empty($objectPaths[$path]) ? (object)$result : $result;
+    }
+
+    /**
+     * Sorts containers that were lists in the input back into index order.
+     *
+     * @param  mixed  $value
+     * @param  array  $objectPaths
+     * @param  string $path
+     * @return mixed
+     */
+    private function restoreListOrder($value, $objectPaths, $path)
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        foreach ($value as $key => $child) {
+            $childPath = $path === "" ? (string)$key : $path . "/" . $key;
+            $value[$key] = $this->restoreListOrder($child, $objectPaths, $childPath);
+        }
+
+        $isList = array_key_exists($path, $objectPaths) && $objectPaths[$path] === false;
+
+        if ($isList && count(array_filter(array_keys($value), 'is_int')) === count($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Converts getdiff's flat sections for the "jsonstring" / "object" return types.
+     * Changed values keep the container kind of the side they come from (new and
+     * newvalue: struct1, removed and oldvalue: struct2). The sections themselves, and
+     * every level of their nested form, are objects keyed by path segment.
+     *
+     * @param  array $deltaDiffArray
+     * @param  array $objectPaths1
+     * @param  array $objectPaths2
+     * @param  bool  $slashtoobject
+     * @return array
+     */
+    private function diffSectionsToObjects($deltaDiffArray, $objectPaths1, $objectPaths2, $slashtoobject)
+    {
+        $sideObjectPaths = array("new" => $objectPaths1, "removed" => $objectPaths2);
+
+        foreach ($deltaDiffArray as $section => $entries) {
+            $leaves = array();
+
+            foreach ($entries as $path => $value) {
+                if ($section === "edited") {
+                    $leaves[$path] = (object)array(
+                        "oldvalue" => $this->restoreObjects($value["oldvalue"], $objectPaths2, (string)$path),
+                        "newvalue" => $this->restoreObjects($value["newvalue"], $objectPaths1, (string)$path),
+                    );
+                } else {
+                    $leaves[$path] = $this->restoreObjects($value, $sideObjectPaths[$section], (string)$path);
+                }
+            }
+
+            $deltaDiffArray[$section] = $slashtoobject ? $this->nestPathsAsObjects($leaves) : (object)$leaves;
+        }
+
+        return $deltaDiffArray;
+    }
+
+    /**
+     * Re-nests slash paths into a tree whose every level is an object; leaf values are
+     * kept as they are.
+     *
+     * @param  array $leaves
+     * @return \stdClass
+     */
+    private function nestPathsAsObjects($leaves)
+    {
+        $tree = array();
+
+        foreach ($leaves as $path => $value) {
+            $node = &$tree;
+
+            foreach (explode("/", (string)$path) as $segment) {
+                if (!isset($node[$segment]) || !is_array($node[$segment])) {
+                    $node[$segment] = array();
+                }
+
+                $node = &$node[$segment];
+            }
+
+            $node = $value;
+            unset($node);
+        }
+
+        $toObjects = function ($node, $path) use (&$toObjects, $leaves) {
+            if ($path !== "" && array_key_exists($path, $leaves)) {
+                return $node;
+            }
+
+            $result = array();
+
+            foreach ($node as $key => $child) {
+                $result[$key] = $toObjects($child, $path === "" ? (string)$key : $path . "/" . $key);
+            }
+
+            return (object)$result;
+        };
+
+        return $toObjects($tree, "");
     }
 
     /**
