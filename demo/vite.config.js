@@ -2,10 +2,10 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 
 // @php-wasm/web bundles binaries for every PHP version it supports, but the demo
-// only offers the versions TreeWalker supports (>= 8.1) and never loads the intl
+// only offers the versions TreeWalker supports (>= 8.3) and never loads the intl
 // extension. Drop the unused binaries so the Pages deploy stays smaller. The small
 // JS loaders stay, so nothing referenced at build time goes missing.
-const UNUSED_ASSET = /^assets\/(php_(5_2|7_4|8_0)-.*\.wasm|icu-.*\.dat|intl-.*\.so)$/;
+const UNUSED_ASSET = /^assets\/(php_(5_2|7_4|8_0|8_1|8_2)-.*\.wasm|icu-.*\.dat|intl-.*\.so)$/;
 
 const pruneUnusedPhpBinaries = {
   name: 'prune-unused-php-binaries',
