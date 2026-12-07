@@ -1,3 +1,37 @@
+## 2.0.0 (2026-12-07)
+
+* fix!: keep struct1's shape on merge conflicts and keep JSON objects as objects (#33) ([8dc8349](https://github.com/lukascivil/TreeWalker/commit/8dc8349)), closes [#33](https://github.com/lukascivil/TreeWalker/issues/33) [#34](https://github.com/lukascivil/TreeWalker/issues/34)
+* build: require PHP 8.3+ and upgrade PHPUnit to 12 (#34) ([66973df](https://github.com/lukascivil/TreeWalker/commit/66973df)), closes [#34](https://github.com/lukascivil/TreeWalker/issues/34) [#33](https://github.com/lukascivil/TreeWalker/issues/33)
+
+
+### BREAKING CHANGE
+
+* part of the 2.0 changes to structMerge()/getdiff()
+output described in "Upgrading from 1.x to 2.0" in the README.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* structMerge() and getdiff() output changes in the edge
+cases above for returntype "jsonstring" and "object" (and for merge
+conflicts in every returntype). See "Upgrading from 1.x to 2.0" in the
+README.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+* fix!: keep list order on merge and per-side container kinds in getdiff
+
+Regressions found by differential fuzzing of the 2.0 semantics:
+
+- structMerge(..., true): when struct1 wins over a list element of
+  struct2, the dropped element was re-added after its siblings, so the
+  list came back as an object with keys out of order
+  ('[{"a":1}]' + '[5,6]' gave {"1":6,"0":{"a":1}}). Lists whose kind
+  comes from struct1 are now put back in index order, in every returntype.
+- getdiff() with returntype jsonstring/object: an empty object inside an
+  edited entry came back as [] ('[0]' vs '[{}]'), and new/removed used
+  merged kinds. Kinds are now kept per side (new/newvalue from struct1,
+  removed/oldvalue from struct2), and nested sections are built as
+  objects at every level.
+
 ## <small>1.0.4 (2026-12-07)</small>
 
 * test: cover more structMerge and getdiff edge cases (#32) ([b25a217](https://github.com/lukascivil/TreeWalker/commit/b25a217)), closes [#32](https://github.com/lukascivil/TreeWalker/issues/32) [#31](https://github.com/lukascivil/TreeWalker/issues/31)
