@@ -1,3 +1,7 @@
+## <small>1.0.4 (2026-12-07)</small>
+
+* test: cover more structMerge and getdiff edge cases (#32) ([b25a217](https://github.com/lukascivil/TreeWalker/commit/b25a217)), closes [#32](https://github.com/lukascivil/TreeWalker/issues/32) [#31](https://github.com/lukascivil/TreeWalker/issues/31)
+
 ## <small>1.0.3 (2026-12-07)</small>
 
 * fix: keep integer-like keys in structMerge instead of renumbering them (#31) ([8bb05b7](https://github.com/lukascivil/TreeWalker/commit/8bb05b7)), closes [#31](https://github.com/lukascivil/TreeWalker/issues/31)
