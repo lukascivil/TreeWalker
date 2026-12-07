@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```sh
-composer install                      # install dev deps (phpunit 10, php-cs-fixer, phpcs 4)
+composer install                      # install dev deps (phpunit 12, php-cs-fixer, phpcs 4)
 composer test                         # run phpunit with coverage-text
 composer check-format                 # php-cs-fixer check + phpcs PSR2 lint over src/ and tests/
 composer format                       # php-cs-fixer fix + phpcbf PSR2 autofix over src/ and tests/
@@ -14,7 +14,7 @@ vendor/bin/phpunit tests/TreeWalkerTest.php          # run a single test file
 vendor/bin/phpunit --filter testSimpleStructs        # run a single test method
 ```
 
-CI (`.github/workflows/php.yml`) runs `check-format` and `composer test` on PHP 8.1 and 8.5 on push, and uploads `coverage.xml` to Codecov. PHP >= 8.1 is the supported floor; `config.platform.php = 8.1` in `composer.json` pins dependency resolution to it, so never run `composer update --ignore-platform-reqs` (it pulls packages that break the 8.1 job). This floor is also why PHPUnit is held at 10.x.
+CI (`.github/workflows/ci.yml`) runs `check-format` and `composer test` on PHP 8.3, 8.4 and 8.5 on push, and uploads `coverage.xml` to Codecov. PHP >= 8.3 is the supported floor; `config.platform.php = 8.3` in `composer.json` pins dependency resolution to it, so never run `composer update --ignore-platform-reqs` (it pulls packages that break the 8.3 job). This floor is also why PHPUnit is held at 12.x (PHPUnit 13 needs PHP 8.4).
 
 ## Architecture
 
@@ -43,7 +43,7 @@ Interactive demo published to GitHub Pages by `.github/workflows/demo.yml` (runs
 
 - `main.js` imports `../src/TreeWalker.php?raw` and writes it into php-wasm's virtual FS, so the demo always runs the current library source — no copy to keep in sync.
 - `runner.php` is the PHP entry point: it reads `/app/input.json` (written by `main.js`), calls the selected method, and replies with a JSON envelope (`ok`, `output`, `phpType`, `php`). The `walker()` callback body is user-typed PHP, written to `/app/callback.php`.
-- `vite.config.js` prunes unused php-wasm binaries (PHP < 8.1, `intl`, `icu.dat`) from the build. If you add a PHP version to the selector in `index.html`, make sure the prune regex doesn't drop its `.wasm`.
+- `vite.config.js` prunes unused php-wasm binaries (PHP < 8.3, `intl`, `icu.dat`) from the build. If you add a PHP version to the selector in `index.html`, make sure the prune regex doesn't drop its `.wasm`.
 
 ```sh
 cd demo && npm install && npm run dev      # local dev server

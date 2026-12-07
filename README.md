@@ -2,7 +2,7 @@
 
 A simple and lightweight PHP library for manipulating nested structures — arrays, objects and JSON strings interchangeably.
 
-[![CI](https://github.com/lukascivil/TreeWalker/actions/workflows/php.yml/badge.svg)](https://github.com/lukascivil/TreeWalker/actions/workflows/php.yml)
+[![CI](https://github.com/lukascivil/TreeWalker/actions/workflows/ci.yml/badge.svg)](https://github.com/lukascivil/TreeWalker/actions/workflows/ci.yml)
 [![Total Downloads](https://poser.pugx.org/lukascivil/treewalker/downloads)](https://packagist.org/packages/lukascivil/treewalker)
 [![codecov](https://codecov.io/gh/lukascivil/TreeWalker/branch/master/graph/badge.svg)](https://codecov.io/gh/lukascivil/TreeWalker)
 [![License](https://poser.pugx.org/lukascivil/treewalker/license.svg)](https://packagist.org/packages/lukascivil/treewalker)
@@ -20,7 +20,7 @@ A simple and lightweight PHP library for manipulating nested structures — arra
 
 ### [Live demo](https://lukascivil.github.io/TreeWalker/)
 
-Try every method in the browser — the demo runs the real `src/TreeWalker.php` on PHP 8.1–8.5 compiled to WebAssembly, so nothing is sent to a server. Source in [`demo/`](demo/).
+Try every method in the browser — the demo runs the real `src/TreeWalker.php` on PHP 8.3–8.5 compiled to WebAssembly, so nothing is sent to a server. Source in [`demo/`](demo/).
 
 All methods accept and return any of the three supported structure types:
 
@@ -30,7 +30,7 @@ All methods accept and return any of the three supported structure types:
 
 ## Requirements
 
-- PHP >= 8.1
+- PHP >= 8.3
 
 ## Installation
 
