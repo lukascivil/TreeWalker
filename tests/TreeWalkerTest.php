@@ -420,4 +420,147 @@ class TreeWalkerTest extends TestCase
         $this->assertEquals(array(), $result['removed']);
         $this->assertEquals(array(), $result['edited']);
     }
+
+    // -------------------------------------------------------------------------
+    // structMerge: a value in struct1 replaces struct2's whole subtree
+    // -------------------------------------------------------------------------
+
+    public function testStructMergeNestedInStruct1OverridesScalarInStruct2(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame(
+            array('a' => array('b' => 2)),
+            $treeWalker->structMerge(array('a' => array('b' => 2)), array('a' => 1), true)
+        );
+        $this->assertSame(
+            array('a/b' => 2),
+            $treeWalker->structMerge(array('a' => array('b' => 2)), array('a' => 1), false)
+        );
+    }
+
+    public function testStructMergeScalarInStruct1DropsNestedPathsOfStruct2(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame(
+            array('a' => 1),
+            $treeWalker->structMerge(array('a' => 1), array('a' => array('b' => 2)), false)
+        );
+    }
+
+    public function testStructMergeDeepConflictKeepsUnrelatedStruct2Paths(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(
+            array('a' => array('b' => array('c' => 1))),
+            array('a' => array('b' => 5, 'd' => 6)),
+            true
+        );
+
+        $this->assertSame(array('a' => array('d' => 6, 'b' => array('c' => 1))), $result);
+    }
+
+    public function testStructMergeEmptyContainerConflicts(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame(
+            array('a' => array()),
+            $treeWalker->structMerge(array('a' => array()), array('a' => array('b' => 1)), false)
+        );
+        $this->assertSame(
+            array('a/b' => 1),
+            $treeWalker->structMerge(array('a' => array('b' => 1)), array('a' => array()), false)
+        );
+    }
+
+    public function testStructMergeKeyPrefixIsNotAPathConflict(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $this->assertSame(
+            array('a/c' => 2, 'ab' => 1),
+            $treeWalker->structMerge(array('ab' => 1), array('a' => array('c' => 2)), false)
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // JSON / object output keeps objects with integer-like keys as objects
+    // -------------------------------------------------------------------------
+
+    public function testStructMergeJsonKeepsObjectWithZeroKey(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame('{"0":"a","1":"c"}', $treeWalker->structMerge('{"0":"a"}', '{"0":"b","1":"c"}', false));
+        $this->assertSame('{"0":"a","1":"c"}', $treeWalker->structMerge('{"0":"a"}', '{"0":"b","1":"c"}', true));
+        $this->assertSame(
+            '{"m":{"0":"a"}}',
+            $treeWalker->structMerge('{"m":{"0":"a"}}', '{"m":{"0":"b"}}', true)
+        );
+    }
+
+    public function testStructMergeJsonKeepsRealLists(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame(
+            '{"x":["a","b","e"]}',
+            $treeWalker->structMerge('{"x":["a","b"]}', '{"x":["c","d","e"]}', true)
+        );
+        $this->assertSame('["a","c"]', $treeWalker->structMerge('["a"]', '["b","c"]', true));
+    }
+
+    public function testStructMergeJsonFlatOutputIsAlwaysAnObject(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame('{"0":"a","1":"c"}', $treeWalker->structMerge('["a"]', '["b","c"]', false));
+        $this->assertSame('{}', $treeWalker->structMerge('{}', '{}', false));
+    }
+
+    public function testStructMergeJsonKeepsEmptyObjectsAndEmptyLists(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame('{"f":[],"e":{}}', $treeWalker->structMerge('{"e":{}}', '{"f":[]}', true));
+        $this->assertSame('{"f":[],"e":{}}', $treeWalker->structMerge('{"e":{}}', '{"f":[]}', false));
+    }
+
+    public function testStructMergeObjectReturnTypeKeepsZeroKey(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "object"));
+
+        $result = $treeWalker->structMerge('{"0":"a"}', '{}', true);
+
+        $this->assertInstanceOf(stdClass::class, $result);
+        $this->assertEquals((object)array('0' => 'a'), $result);
+    }
+
+    public function testGetdiffJsonSectionsAreAlwaysObjects(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $this->assertSame(
+            '{"new":{},"removed":{},"edited":{"0":{"oldvalue":"b","newvalue":"a"}}}',
+            $treeWalker->getdiff('{"0":"a"}', '{"0":"b"}', false)
+        );
+        $this->assertSame(
+            '{"new":{},"removed":{},"edited":{"m":{"0":{"oldvalue":"b","newvalue":"a"}}}}',
+            $treeWalker->getdiff('{"m":{"0":"a"}}', '{"m":{"0":"b"}}', true)
+        );
+    }
+
+    public function testGetdiffObjectReturnTypeSectionsAreObjects(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "object"));
+
+        $result = $treeWalker->getdiff('{"0":"a"}', '{"0":"a"}', false);
+
+        $this->assertInstanceOf(stdClass::class, $result->new);
+        $this->assertInstanceOf(stdClass::class, $result->removed);
+        $this->assertInstanceOf(stdClass::class, $result->edited);
+    }
 }

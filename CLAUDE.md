@@ -35,6 +35,8 @@ The diff/merge implementation uses a **path-flattening** strategy rather than re
 - `pathSlashToStruct()` is the inverse — it re-nests slash-keys back into a tree, and is gated by the `$slashtoobject` parameter on `getdiff` / `structMerge`. Note the README examples pass `true` to mean "no slashes / nested output" — the boolean naming is counter-intuitive.
 - `pathSlashToStruct()` calls `createDynamicallyObjects()` + `setDynamicallyValue()` internally; those helpers depend on `returntype` being `"array"`, so it temporarily flips the config via `switchType()` and flips it back at the end. Anything that calls these helpers from a non-array return-type context must do the same dance.
 
+`getdiff()` and `structMerge()` also capture, before `studyType()` decodes to arrays, which input paths were JSON objects vs lists (`collectObjectPaths()`), and for non-`array` return types rebuild `\stdClass` nodes from that (`restoreObjects()`) so `{"0":"a"}` is not encoded as `["a"]`. `structMerge()` drops struct2 paths that conflict with a struct1 leaf or container (`dropShadowedPaths()`) before merging. These output shapes are part of the 2.0 contract (see the README's upgrade section).
+
 `walker()` is the only method that does true recursive in-place mutation (callback receives `&$struct, $key, &$value`); it does not go through the path-flattening pipeline.
 
 ## Browser demo (`demo/`)
