@@ -1,3 +1,7 @@
+## <small>1.0.3 (2026-12-07)</small>
+
+* fix: keep integer-like keys in structMerge instead of renumbering them (#31) ([8bb05b7](https://github.com/lukascivil/TreeWalker/commit/8bb05b7)), closes [#31](https://github.com/lukascivil/TreeWalker/issues/31)
+
 ## <small>1.0.2 (2026-12-07)</small>
 
 * docs(demo): add in-browser live demo running PHP via WebAssembly (#30) ([b0eb3f4](https://github.com/lukascivil/TreeWalker/commit/b0eb3f4)), closes [#30](https://github.com/lukascivil/TreeWalker/issues/30)
