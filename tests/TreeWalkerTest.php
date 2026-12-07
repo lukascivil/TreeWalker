@@ -268,6 +268,56 @@ class TreeWalkerTest extends TestCase
         $this->assertArrayHasKey('c', $result['a']);
     }
 
+    public function testStructMergeKeepsIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->structMerge(
+            array('1' => '', 'x' => 1),
+            array('1' => '255', '7' => 'seven'),
+            false
+        );
+
+        $this->assertSame(array(1 => '', 7 => 'seven', 'x' => 1), $result);
+    }
+
+    public function testStructMergeIntegerLikeKeysJsonSlashToObject(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "jsonstring"));
+
+        $struct1 = '{"casa":2,"cafeina":{"ss":{"ff":21,"ff1":22}},"oi2":5,"1":"","ss":"dddddf"}';
+        $struct2 = '{"casa":1,"b":"5","cafeina":{"ss1":"1","ss2":"2"},"oi":5,"1":"255"}';
+
+        $this->assertSame(
+            '{"casa":2,"b":"5","cafeina":{"ss1":"1","ss2":"2","ss":{"ff":21,"ff1":22}},'
+            . '"oi":5,"1":"","oi2":5,"ss":"dddddf"}',
+            $treeWalker->structMerge($struct1, $struct2, true)
+        );
+    }
+
+    public function testGetdiffKeepsIntegerLikeKeys(): void
+    {
+        $treeWalker = new TreeWalker(array("debug" => false, "returntype" => "array"));
+
+        $result = $treeWalker->getdiff(
+            array('1' => '', '2' => 'new', 'a' => array('3' => 'x')),
+            array('1' => '255', '9' => 'gone', 'a' => array('3' => 'y')),
+            false
+        );
+
+        $this->assertSame(
+            array(
+                'new'     => array(2 => 'new'),
+                'removed' => array(9 => 'gone'),
+                'edited'  => array(
+                    1     => array('oldvalue' => '255', 'newvalue' => ''),
+                    'a/3' => array('oldvalue' => 'y', 'newvalue' => 'x'),
+                ),
+            ),
+            $result
+        );
+    }
+
     // -------------------------------------------------------------------------
     // debug mode
     // -------------------------------------------------------------------------

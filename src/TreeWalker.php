@@ -261,7 +261,9 @@ class TreeWalker
 
         $this->structPathArray($struct1, $structPath1Array, "");
         $this->structPathArray($struct2, $structPath2Array, "");
-        $mergedArray = array_merge($structPath2Array, $structPath1Array);
+        // array_replace (not array_merge): PHP casts integer-like path keys such as "1"
+        // to int, and array_merge would renumber them instead of letting struct1 win.
+        $mergedArray = array_replace($structPath2Array, $structPath1Array);
 
         if ($this->config["debug"]) {
             $mergedArray["time"] = $this->clockMark();
