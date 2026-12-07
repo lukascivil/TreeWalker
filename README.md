@@ -132,6 +132,8 @@ Output:
 
 Merges two structures. Values from the first argument take precedence over the second.
 
+Precedence applies to whole subtrees: if a key holds a value in one structure and nested keys in the other, the first argument's shape is kept (`{"a": {"b": 2}}` merged with `{"a": 1}` gives `{"a": {"b": 2}}`).
+
 ```php
 <?php
 
@@ -232,6 +234,21 @@ Output:
 ```
 
 ---
+
+## Upgrading from 1.x to 2.0
+
+2.0 requires a newer PHP and changes the output of `structMerge()` and `getdiff()` in edge cases. If you are on PHP 8.3+ and your structures have no integer-like keys (`"0"`, `"1"`, ...), no empty objects and no key that is a value on one side and a nested structure on the other, nothing changes for you.
+
+- **PHP 8.3+ is required** (1.x supports PHP 8.1+). On PHP 8.1 or 8.2, stay on `^1.0`.
+- **`structMerge()` conflicts between a value and a nested structure.** The first argument now wins over the whole subtree. 1.x returned `{"a": "the parameter is not a valid structure"}` for `structMerge({"a":{"b":2}}, {"a":1}, true)` and kept both `"a"` and `"a/b"` in the flat output; 2.0 returns `{"a":{"b":2}}` and `{"a/b":2}`. The first argument's container kind also wins: where struct1 has a list, the nested output is a list in index order, even if struct2 has an object at that key.
+- **JSON objects stay objects** with returntype `"jsonstring"` or `"object"`:
+  - an input object whose keys are `0..n-1` is no longer turned into a list: `structMerge('{"0":"a"}', '{}', true)` returns `{"0":"a"}`, not `["a"]`;
+  - the flat (slash-delimited) output of `structMerge()` is always an object;
+  - `getdiff()`'s `new`, `removed` and `edited` are always objects, so an empty section is `{}`, not `[]`, and `"edited":{"0":...}` keeps its key. With nested output (`true`), every level of a section is an object keyed by path segment, so a changed list index shows as `{"0":...}`;
+  - changed values in `getdiff()` keep the kind they have on their own side: `new` and `newvalue` from the first argument, `removed` and `oldvalue` from the second (`getdiff('[0]', '[{}]', false)` gives `"oldvalue":{}`);
+  - empty objects in the input stay `{}`.
+
+  JSON lists in the input (`["a","b"]`) are still lists. With returntype `"array"` only the merge-conflict change above applies. PHP arrays given as input cannot tell `[0 => "a"]` from a list, so they are treated as lists, as before.
 
 ## Development
 
